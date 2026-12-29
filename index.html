@@ -104,7 +104,9 @@ function el(t,txt,fn){const e=document.createElement(t);if(txt)e.textContent=txt
 function change(){save();draw()}
 function goRayon(r){const h=[...document.querySelectorAll("#list h2")].find(x=>x.textContent===r);
 if(h)scrollTo({top:scrollY+h.getBoundingClientRect().top-$("top").offsetHeight-8,behavior:"smooth"})}
-function draw(){
+function draw(){const y=scrollY,L=$("list");L.style.minHeight=L.offsetHeight+"px";
+render();scrollTo(0,y);L.style.minHeight="";}
+function render(){
 const L=$("list");L.textContent="";
 const N=$("nav"),sx=N.scrollLeft;N.textContent="";
 if(!edit&&!past)for(const r of S.order){const g=S.items.filter(i=>i.a===r||(r==="Divers"&&!S.order.includes(i.a)));if(!g.length)continue;
