@@ -32,9 +32,13 @@ progress{display:block;height:12px}
 #next{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3;box-shadow:0 4px 12px #0005;border-radius:30px;padding:14px 18px}
 #next[hidden]{display:none}
 main{padding-bottom:90px}
+#nav{display:flex;gap:8px;overflow-x:auto;padding-top:8px;-webkit-overflow-scrolling:touch}
+#nav:empty{display:none}
+#nav button{flex:none;white-space:nowrap;font-size:15px;padding:8px 12px;border-radius:20px}
+#nav button.fini{color:var(--m);opacity:.6}
 </style></head><body><main>
 <h1>🛒 Mes courses</h1>
-<div id="top"><p id="info">Chargement…</p><progress id="pg" value="0" max="1"></progress></div>
+<div id="top"><p id="info">Chargement…</p><progress id="pg" value="0" max="1"></progress><nav id="nav" aria-label="Aller à un rayon"></nav></div>
 <form id="f"><input id="in" placeholder="Lait, œufs, pommes…" enterkeyhint="done" autocomplete="off"><button class="go">Ajouter</button></form>
 <p>Touchez un nom pour le modifier · ★ = à garder · ✕ = supprimer</p><div id="list"></div>
 <div class="bar"><button id="his">📋 Historique</button><button id="ord">↕️ Ordre du magasin</button><button id="clr">🏁 Courses terminées</button><button id="undo" hidden></button></div>
@@ -100,6 +104,13 @@ function el(t,txt,fn){const e=document.createElement(t);if(txt)e.textContent=txt
 function change(){save();draw()}
 function draw(){
 const L=$("list");L.textContent="";
+const N=$("nav"),sx=N.scrollLeft;N.textContent="";
+if(!edit&&!past)for(const r of S.order){const g=S.items.filter(i=>i.a===r||(r==="Divers"&&!S.order.includes(i.a)));if(!g.length)continue;
+const left=g.filter(i=>!i.done).length;const b=el("button",left?r+" · "+left:"✓ "+r,()=>{
+const h=[...document.querySelectorAll("#list h2")].find(x=>x.textContent===r);
+if(h)scrollTo({top:scrollY+h.getBoundingClientRect().top-$("top").offsetHeight-8,behavior:"smooth"})});
+if(!left)b.className="fini";N.append(b)}
+N.scrollLeft=sx;
 $("next").hidden=edit||past||!S.items.some(i=>!i.done);
 const left=S.items.filter(i=>!i.done).length;
 $("info").textContent=S.items.length?(left?Math.floor(100*(S.items.length-left)/S.items.length)+" % · "+left+" article(s) à prendre":"100 % · Tout est dans le chariot 🎉"):"Votre liste est vide.";
