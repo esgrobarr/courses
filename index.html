@@ -115,7 +115,7 @@ if(!left)b.className="fini";N.append(b)}
 N.scrollLeft=sx;
 $("next").hidden=edit||past||!S.items.some(i=>!i.done);
 const left=S.items.filter(i=>!i.done).length;
-$("info").textContent=S.items.length?(left?Math.floor(100*(S.items.length-left)/S.items.length)+" % · "+left+" article(s) à prendre":"100 % · Tout est dans le chariot 🎉"):"Votre liste est vide.";
+$("info").textContent=S.items.length?(left?Math.floor(100*(S.items.length-left)/S.items.length)+" % · "+"reste "+left+" sur "+S.items.length+" article(s)":"100 % · "+S.items.length+" sur "+S.items.length+" dans le chariot 🎉"):"Votre liste est vide.";
 $("pg").max=S.items.length||1;$("pg").value=S.items.length-left;
 $("undo").hidden=!gone;$("undo").textContent=gone?"↩️ Remettre "+gone.n:"";
 $("ord").textContent=edit?"✅ Terminé":"↕️ Ordre du magasin";
