@@ -45,7 +45,10 @@ const SEED=[{"n": "Regarder les promos", "a": "Promos à checker", "done": false
 let S={v:2,items:SEED.map(i=>({...i})),order:Object.keys(R),learned:{}},ref=null,ready=false,edit=false,busy=false,dirty=false;
 const $=i=>document.getElementById(i);
 const norm=s=>s.toLowerCase().replace(/œ/g,"oe").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+const QC=/(^| )(conserves?|en boite)($| )/,QS=/(^| )surgelee?s?($| )/;
 function guess(n){const k=norm(n);if(S.learned[k])return S.learned[k];
+if(QC.test(k))return "Conserves, huile, vinaigre";
+if(QS.test(k))return "Surgelés";
 let best="Divers",len=0;
 for(const[r,w]of Object.entries(R))for(const m of w.split(","))
 if(m&&m.length>len&&new RegExp("(^|[ '’])"+m+"[sx]?($| )").test(k)){best=r;len=m.length}
@@ -122,7 +125,8 @@ const k=el("button",it.k?"★":"☆",()=>{it.k=!it.k;change()});k.setAttribute("
 const x=el("button","✕",()=>{if(!confirm("Supprimer « "+it.n+" » ?"))return;gone=it;S.items=S.items.filter(y=>y!==it);change()});x.setAttribute("aria-label","Supprimer "+it.n);
 const nm=el("span",it.n,()=>{let n=(prompt("Modifier l’article",it.n)||"").trim();if(!n||n===it.n)return;
 if(S.items.some(y=>y!==it&&norm(y.n)===norm(n)))return alert("Cet article est déjà dans la liste.");
-delete S.learned[norm(it.n)];it.n=n;S.learned[norm(n)]=it.a;change()});nm.setAttribute("role","button");
+delete S.learned[norm(it.n)];it.n=n;const k=norm(n);if(QC.test(k)||QS.test(k))delete S.learned[k];
+const a=guess(n);if(a!=="Divers")it.a=a;change();smart()});nm.setAttribute("role","button");
 d.append(c,nm,k,s,x);L.append(d)}}}
 function add(text){if(!ready)return false;
 for(let n of text.split(/[,;\n]+/)){n=n.replace(/^[\s\-•○]+/,"").trim();if(!n)continue;
