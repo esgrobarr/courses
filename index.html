@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes courses</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Courses"><link rel="apple-touch-icon" href="icon.png">
+<meta name="claude:search" content="Liste de courses pour téléphone, triée selon l’ordre des rayons du magasin. On ajoute des articles, on les coche en faisant les courses et on réorganise les rayons.">
+<style>
+:root{--bg:#f4f6f2;--c:#fff;--t:#17231b;--m:#667268;--a:#1f7a4d;--l:#dde3da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101511;--c:#1b231d;--t:#eef4ee;--m:#9aa89d;--a:#4fc487;--l:#2d382f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101511;--c:#1b231d;--t:#eef4ee;--m:#9aa89d;--a:#4fc487;--l:#2d382f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:18px system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+h1{margin:0 0 4px;font-size:28px}
+h2{font-size:15px;color:var(--a);margin:20px 0 6px;text-transform:uppercase}
+p{margin:4px 0;color:var(--m);font-size:15px}
+progress{width:100%;accent-color:var(--a)}
+form{display:flex;gap:8px;margin:10px 0}
+input,select,button{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:12px;padding:10px 12px}
+input{flex:1;min-width:0}
+.go{background:var(--a);color:var(--bg);border:0;font-weight:700}
+.row{display:flex;align-items:center;gap:6px;background:var(--c);border-radius:14px;padding:6px 10px;margin-bottom:6px;min-height:54px}
+.row span{flex:1;overflow-wrap:anywhere}
+.row input{flex:none;width:28px;height:28px;accent-color:var(--a)}
+.done span{text-decoration:line-through;color:var(--m)}
+.row select{width:40px;font-size:15px;padding:6px}
+.row button{padding:6px 10px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+#top{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--l)}
+#info{font-weight:700;color:var(--t)}
+progress{display:block;height:12px}
+#next{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3;box-shadow:0 4px 12px #0005;border-radius:30px;padding:14px 18px}
+#next[hidden]{display:none}
+main{padding-bottom:90px}
+</style></head><body><main>
+<h1>🛒 Mes courses</h1>
+<div id="top"><p id="info">Chargement…</p><progress id="pg" value="0" max="1"></progress></div>
+<form id="f"><input id="in" placeholder="Lait, œufs, pommes…" enterkeyhint="done" autocomplete="off"><button class="go">Ajouter</button></form>
+<p>Touchez un nom pour le modifier · ★ = à garder · ✕ = supprimer</p><div id="list"></div>
+<div class="bar"><button id="his">📋 Historique</button><button id="ord">↕️ Ordre du magasin</button><button id="clr">🏁 Courses terminées</button><button id="undo" hidden></button></div>
+<button id="next" class="go" hidden>⬇️ Où j’en suis</button></main>
+<script>
+const R={"Promos à checker":"","Lessive, hygiène, nettoyants":"lessive,liquide vaisselle,eponge,cif,javel,javelle,papier toilette,lingette,sanytol,linge,nettoyant,vitre,menage,menager,detartrant,desinfectant,wc,adoucissant,assouplissant,sopalin,aluminium,film etirable,lave vaisselle,pastille,serpilliere,balai,vinaigre menager,sac poubelle,essuie,mouchoir,savon,coton","Apéro":"apero,aperitif,chips,cacahuete","Boissons, jus":"eau,jus,coca,biere,vin,sirop,soda,perrier","Conserves, huile, vinaigre":"conserve,huile,vinaigre,olive,ketchup,mayo,mayonnaise,moutarde,sauce,thon,sel,poivre,soupe","Pâtes, riz, gnocchis":"pates,riz,gnocchi,linguine,semoule,lentille","Produits du monde":"wrap,fajita,guacamole,tortilla,epice","Charcuterie, nuggets frais":"jambon,lardon,saucisson,saucisse,nugget","Viande, poulet":"viande,steak,steack,poulet,boeuf,porc,dinde,poisson","Fruits et légumes":"pomme,pomme de terre,grenaille,ail,persil,champignon,salade,clementine,banane,tomate,carotte,oignon,courgette,poivron","Surgelés":"surgele,ail surgele,poivrons surgeles,croustibat,glace,pizza,frites","Yaourts, compotes":"yaourt,compote,beurre,creme,lait,oeuf","Fromage":"fromage,comte,tartare,parmesan,feta,chevre,gruyere,emmental,mozzarella","Pain":"pain,brioche,baguette","Céréales":"cereale,farine,sucre,cafe","Gâteaux, sucré":"gateau,biscuit,chocolat,confiture,miel,nutella","Shampoing, gel douche":"shampoing,gel douche,demelant,intima,deodorant","Dentifrice, brosses à dents":"dentifrice,brosse","Divers":""};
+const SEED=[{"n": "Regarder les promos", "a": "Promos à checker", "done": false}, {"n": "Liquide vaisselle", "a": "Lessive, hygiène, nettoyants", "done": false}, {"n": "Cif", "a": "Lessive, hygiène, nettoyants", "done": false}, {"n": "Éponges", "a": "Lessive, hygiène, nettoyants", "done": false}, {"n": "Javelle", "a": "Lessive, hygiène, nettoyants", "done": false}, {"n": "Papier toilette", "a": "Lessive, hygiène, nettoyants", "done": false}, {"n": "Lingettes", "a": "Lessive, hygiène, nettoyants", "done": false}, {"n": "Sanytol", "a": "Lessive, hygiène, nettoyants", "done": false}, {"n": "Linge blanc", "a": "Lessive, hygiène, nettoyants", "done": false}, {"n": "Apéritif", "a": "Apéro", "done": false}, {"n": "Perrier", "a": "Boissons, jus", "done": false}, {"n": "Bières Despe ou Corona", "a": "Boissons, jus", "done": false}, {"n": "Jus multifruit", "a": "Boissons, jus", "done": false}, {"n": "Huile tournesol", "a": "Conserves, huile, vinaigre", "done": false}, {"n": "Huile d’olive", "a": "Conserves, huile, vinaigre", "done": false}, {"n": "Ketchup", "a": "Conserves, huile, vinaigre", "done": false}, {"n": "Mayo", "a": "Conserves, huile, vinaigre", "done": false}, {"n": "Olives (financière)", "a": "Conserves, huile, vinaigre", "done": false}, {"n": "Linguine", "a": "Pâtes, riz, gnocchis", "done": false}, {"n": "Gnocchis", "a": "Pâtes, riz, gnocchis", "done": false}, {"n": "Wrap", "a": "Produits du monde", "done": false}, {"n": "Épicé guacamole", "a": "Produits du monde", "done": false}, {"n": "Épices fajitas", "a": "Produits du monde", "done": false}, {"n": "Nuggets", "a": "Charcuterie, nuggets frais", "done": false}, {"n": "Steack", "a": "Viande, poulet", "done": false}, {"n": "Viande hachée", "a": "Viande, poulet", "done": false}, {"n": "Poulet", "a": "Viande, poulet", "done": false}, {"n": "Pommes de terre grenaille", "a": "Fruits et légumes", "done": false}, {"n": "Ail", "a": "Fruits et légumes", "done": false}, {"n": "Champignons", "a": "Fruits et légumes", "done": false}, {"n": "Persil", "a": "Fruits et légumes", "done": false}, {"n": "Salade", "a": "Fruits et légumes", "done": false}, {"n": "Pomme de terre", "a": "Fruits et légumes", "done": false}, {"n": "Pommes", "a": "Fruits et légumes", "done": false}, {"n": "Clémentines", "a": "Fruits et légumes", "done": false}, {"n": "Poivrons surgelés", "a": "Surgelés", "done": false}, {"n": "Ail surgelé", "a": "Surgelés", "done": false}, {"n": "Croustibat", "a": "Surgelés", "done": false}, {"n": "Beurre", "a": "Yaourts, compotes", "done": false}, {"n": "Crème fraîche", "a": "Yaourts, compotes", "done": false}, {"n": "Crème", "a": "Yaourts, compotes", "done": false}, {"n": "Yaourt", "a": "Yaourts, compotes", "done": false}, {"n": "Compotes Materne", "a": "Yaourts, compotes", "done": false}, {"n": "Comté", "a": "Fromage", "done": false}, {"n": "Tartare", "a": "Fromage", "done": false}, {"n": "Parmesan", "a": "Fromage", "done": false}, {"n": "Fêta", "a": "Fromage", "done": false}, {"n": "Chèvre", "a": "Fromage", "done": false}, {"n": "Pain complet", "a": "Pain", "done": false}, {"n": "Pain au four", "a": "Pain", "done": false}, {"n": "Farine", "a": "Céréales", "done": false}, {"n": "Gel douche", "a": "Shampoing, gel douche", "done": false}, {"n": "Shampoing", "a": "Shampoing, gel douche", "done": false}, {"n": "Démêlant en spray", "a": "Shampoing, gel douche", "done": false}, {"n": "Intima", "a": "Shampoing, gel douche", "done": false}, {"n": "Dentifrice", "a": "Dentifrice, brosses à dents", "done": false}];
+let S={v:2,items:SEED.map(i=>({...i})),order:Object.keys(R),learned:{}},ref=null,ready=false,edit=false,busy=false,dirty=false;
+const $=i=>document.getElementById(i);
+const norm=s=>s.toLowerCase().replace(/œ/g,"oe").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+function guess(n){const k=norm(n);if(S.learned[k])return S.learned[k];
+let best="Divers",len=0;
+for(const[r,w]of Object.entries(R))for(const m of w.split(","))
+if(m&&m.length>len&&new RegExp("(^|[ '’])"+m+"[sx]?($| )").test(k)){best=r;len=m.length}
+return best}
+const g0=guess;
+guess=n=>{let a=g0(n);const p=(S.ren||[]).find(x=>x[0]===a);if(p&&!S.learned[norm(n)])a=p[1];return S.order.includes(a)?a:"Divers"};
+function ask(t,v){const n=(prompt(t,v||"")||"").trim();if(!n||n===v)return "";if(S.order.some(o=>o!==v&&norm(o)===norm(n))){alert("Ce rayon existe déjà.");return ""}return n}
+function rename(r){const n=ask("Nouveau nom du rayon",r);if(!n)return;
+S.order=S.order.map(o=>o===r?n:o);for(const i of S.items)if(i.a===r)i.a=n;
+for(const k in S.learned)if(S.learned[k]===r)S.learned[k]=n;
+S.ren=(S.ren||[]).map(x=>x[1]===r?[x[0],n]:x);if(!S.ren.some(x=>x[1]===n))S.ren.push([r,n]);change()}
+function addAisle(){const n=ask("Nom du nouveau rayon");if(!n)return;S.ren=(S.ren||[]).filter(x=>x[0]!==n);
+const d=S.order.indexOf("Divers");S.order.splice(d<0?S.order.length:d,0,n);change()}
+function drop(r){if(!confirm("Supprimer le rayon « "+r+" » ? Ses articles iront dans Divers."))return;
+S.order=S.order.filter(o=>o!==r);for(const i of S.items)if(i.a===r)i.a="Divers";
+for(const k in S.learned)if(S.learned[k]===r)delete S.learned[k];change()}
+let past=false;
+function keep(list){if(!list.length)return false;S.hist=S.hist||{};
+S.hist[Date.now().toString(36)+Math.random().toString(36).slice(2,6)]={d:Date.now(),l:list.map(i=>({n:i.n,a:i.a}))};
+Object.keys(S.hist).sort((a,b)=>S.hist[b].d-S.hist[a].d).slice(20).forEach(k=>delete S.hist[k]);return true}
+function reuse(h){for(const x of h.l){const o=S.items.find(i=>norm(i.n)===norm(x.n));if(o){o.done=false;continue}
+let a=S.learned[norm(x.n)]||x.a;if(!S.order.includes(a))a=guess(x.n);S.items.push({n:x.n,a,done:false,k:false})}
+past=false;change();scrollTo(0,0)}
+function history(L){L.append(el("h2","Historique"));
+const sv=el("button","💾 Enregistrer la liste actuelle",()=>{if(keep(S.items))change();else alert("La liste est vide.")});sv.className="go";L.append(sv);
+const ids=Object.keys(S.hist||{}).sort((a,b)=>S.hist[b].d-S.hist[a].d);
+if(!ids.length)L.append(el("p","Aucune liste enregistrée pour le moment."));
+for(const id of ids){const h=S.hist[id],d=el("div"),t=el("span"),names=h.l.map(x=>x.n).join(", ");d.className="row";
+t.append(el("strong",new Date(h.d).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+" · "+h.l.length+" article(s)"),el("p",names));
+const u=el("button","↩️",()=>{if(confirm("Ajouter ces "+h.l.length+" articles à la liste ?"))reuse(h)});u.setAttribute("aria-label","Réutiliser cette liste");
+const x=el("button","✕",()=>{if(confirm("Supprimer cette liste de l’historique ?")){delete S.hist[id];change()}});x.setAttribute("aria-label","Supprimer cette liste");
+d.append(t,u,x);L.append(d)}}
+function fix(){for(const i of S.items)if(i.a==="Divers")i.a=guess(i.n)}
+let sample=null,tried=new Set();
+async function smart(){
+if(!sample)return;
+const q=S.items.filter(i=>i.a==="Divers"&&!S.learned[norm(i.n)]&&!tried.has(i.n)).map(i=>i.n);
+if(!q.length)return;q.forEach(n=>tried.add(n));
+try{const r=await sample.json("Classe chaque article de courses dans un rayon. Rayons : "+JSON.stringify(S.order)+". Articles : "+JSON.stringify(q)+". Réponds uniquement en JSON : {\"article\":\"rayon\"}.",{modelTier:"quick"});
+let n=0;for(const i of S.items)if(i.a==="Divers"&&q.includes(i.n)&&S.order.includes(r[i.n])){i.a=r[i.n];if(i.a!=="Divers")n++}
+if(n)change()}catch(e){}}
+let gone=null;
+async function save(){
+try{localStorage.setItem("courses",JSON.stringify(S))}catch(e){}
+if(!ref)return;dirty=true;if(busy)return;busy=true;
+while(dirty){dirty=false;try{await ref.set(JSON.parse(JSON.stringify(S)))}catch(e){$("info").textContent="⚠️ Sauvegarde en ligne impossible"}}
+busy=false}
+function el(t,txt,fn){const e=document.createElement(t);if(txt)e.textContent=txt;if(fn)e.onclick=fn;return e}
+function change(){save();draw()}
+function draw(){
+const L=$("list");L.textContent="";
+$("next").hidden=edit||past||!S.items.some(i=>!i.done);
+const left=S.items.filter(i=>!i.done).length;
+$("info").textContent=S.items.length?(left?Math.floor(100*(S.items.length-left)/S.items.length)+" % · "+left+" article(s) à prendre":"100 % · Tout est dans le chariot 🎉"):"Votre liste est vide.";
+$("pg").max=S.items.length||1;$("pg").value=S.items.length-left;
+$("undo").hidden=!gone;$("undo").textContent=gone?"↩️ Remettre "+gone.n:"";
+$("ord").textContent=edit?"✅ Terminé":"↕️ Ordre du magasin";
+$("his").textContent=past?"⬅️ Retour à la liste":"📋 Historique";
+if(past){history(L);return}
+if(edit){L.append(el("p","Placez les rayons dans l’ordre de votre parcours."));
+S.order.forEach((r,i)=>{const d=el("div");d.className="row";d.append(el("span",(i+1)+". "+r));
+for(const[s,v]of[["↑",-1],["↓",1]]){const b=el("button",s,()=>{const j=i+v;if(j<0||j>=S.order.length)return;[S.order[i],S.order[j]]=[S.order[j],S.order[i]];change()});b.setAttribute("aria-label",(v<0?"Monter ":"Descendre ")+r);d.append(b)}
+if(r!=="Divers"){for(const[t,f,l]of[["✏️",rename,"Renommer "],["🗑",drop,"Supprimer "]]){const b=el("button",t,()=>f(r));b.setAttribute("aria-label",l+r);d.append(b)}}
+L.append(d)});const p=el("button","➕ Ajouter un rayon",addAisle);p.className="go";L.append(p);return}
+for(const i of S.items)if(!S.order.includes(i.a))i.a="Divers";
+for(const r of S.order){const g=S.items.filter(i=>i.a===r).sort((a,b)=>a.done-b.done);if(!g.length)continue;
+L.append(el("h2",r));
+for(const it of g){const d=el("div");d.className="row"+(it.done?" done":"");
+const c=el("input");c.type="checkbox";c.checked=it.done;c.onchange=()=>{it.done=c.checked;change()};
+const s=el("select");s.setAttribute("aria-label","Changer de rayon");
+for(const o of S.order)s.add(new Option(o,o,false,o===it.a));
+s.onchange=()=>{it.a=s.value;S.learned[norm(it.n)]=s.value;change()};
+const k=el("button",it.k?"★":"☆",()=>{it.k=!it.k;change()});k.setAttribute("aria-label",(it.k?"Ne plus garder ":"Garder ")+it.n);k.setAttribute("aria-pressed",!!it.k);
+const x=el("button","✕",()=>{if(!confirm("Supprimer « "+it.n+" » ?"))return;gone=it;S.items=S.items.filter(y=>y!==it);change()});x.setAttribute("aria-label","Supprimer "+it.n);
+const nm=el("span",it.n,()=>{let n=(prompt("Modifier l’article",it.n)||"").trim();if(!n||n===it.n)return;
+if(S.items.some(y=>y!==it&&norm(y.n)===norm(n)))return alert("Cet article est déjà dans la liste.");
+delete S.learned[norm(it.n)];it.n=n;S.learned[norm(n)]=it.a;change()});nm.setAttribute("role","button");
+d.append(c,nm,k,s,x);L.append(d)}}}
+function add(text){if(!ready)return false;
+for(let n of text.split(/[,;\n]+/)){n=n.replace(/^[\s\-•○]+/,"").trim();if(!n)continue;
+n=n[0].toUpperCase()+n.slice(1);
+const old=S.items.find(i=>norm(i.n)===norm(n));
+if(old)old.done=false;else S.items.push({n,a:guess(n),done:false})}
+change();smart();return true}
+$("f").onsubmit=e=>{e.preventDefault();if(add($("in").value))$("in").value=""};
+$("in").onpaste=e=>{const t=e.clipboardData.getData("text");if(t.includes("\n")&&add(t))e.preventDefault()};
+$("ord").onclick=()=>{if(ready){past=false;edit=!edit;draw()}};
+$("next").onclick=()=>{const r=document.querySelector("#list .row:not(.done)");if(!r)return;
+const t=r.previousElementSibling&&r.previousElementSibling.tagName==="H2"?r.previousElementSibling:r;
+scrollTo({top:scrollY+t.getBoundingClientRect().top-$("top").offsetHeight-8,behavior:"smooth"})};
+$("his").onclick=()=>{if(ready){edit=false;past=!past;draw();scrollTo(0,0)}};
+$("clr").onclick=()=>{if(!ready)return;const b=$("clr");
+if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Confirmer ? Les cochés sans ★ seront supprimés";setTimeout(()=>{delete b.dataset.ok;b.textContent="🏁 Courses terminées"},4000);return}
+delete b.dataset.ok;b.textContent="🏁 Courses terminées";keep(S.items.filter(i=>i.done));S.items=S.items.filter(i=>!i.done||i.k);S.items.forEach(i=>i.done=false);gone=null;change()};
+$("undo").onclick=()=>{if(gone){S.items.push(gone);gone=null;change()}};
+function load(d){if(!d||!d.items||!d.order)return;
+if(d.v===2){S={v:2,items:d.items.map(i=>({...i})),order:[...d.order],learned:{...d.learned},ren:d.ren||[],hist:{...d.hist}};return}
+for(const i of d.items)if(!S.items.some(x=>norm(x.n)===norm(i.n)))S.items.push({n:i.n,a:guess(i.n),done:i.done})}
+function local(){try{load(JSON.parse(localStorage.getItem("courses")))}catch(e){}fix();ready=true;draw()}
+(async()=>{
+if(window.claude)claude.use("sample").then(x=>{sample=x;if(ready)smart()});
+try{const db=window.claude&&await claude.use("db"),u=db&&await claude.use("user"),id=u&&await u.id();
+if(!id)return local();
+const r=db.doc("data/users/"+id+"/courses");
+r.onSnapshot(s=>{if(!s.exists&&s.metadata&&s.metadata.fromCache)return;
+if(busy)return;if(s.exists)load(s.data());fix();ref=r;ready=true;draw();smart()},()=>{ref=null;local()})
+}catch(e){local()}})();
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script>
+<script>
+(()=>{
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let url=get("syncUrl"),base=get("syncBase")||{},es=null,busy=false,again=false;
+const key=n=>norm(n).replace(/[^a-z0-9]+/g,"_")||"x";
+const flat=()=>{const m={order:S.order};if(S.ren&&S.ren.length)m.ren=S.ren;for(const i of S.items)m["items/"+key(i.n)]={n:i.n,a:i.a,done:!!i.done,k:!!i.k};for(const k in S.learned)m["learned/"+key(k)]={n:k,a:S.learned[k]};for(const k in S.hist||{})m["hist/"+k]=S.hist[k];return m};
+const diff=(a,b)=>{const d={};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(JSON.stringify(a[k])!==JSON.stringify(b[k]))d[k]=b[k]===undefined?null:b[k];return d};
+const apply=(m,d)=>{for(const k in d)d[k]===null?delete m[k]:m[k]=d[k];return m};
+const unflat=m=>{S.items=[];S.learned={};S.hist={};for(const k in m){if(k.startsWith("items/"))S.items.push({...m[k]});if(k.startsWith("hist/"))S.hist[k.slice(5)]=m[k];if(k.startsWith("learned/"))S.learned[m[k].n]=m[k].a}if(m.order)S.order=[...m.order];S.ren=m.ren||[]};
+const btn=document.createElement("button");document.querySelector(".bar").append(btn);
+const label=t=>btn.textContent=t||(url?"🔗 Partagée":"🔗 Partager à deux");label();
+async function pull(){const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json()||{},m={};
+if(j.order)m.order=j.order;if(j.ren)m.ren=j.ren;for(const g of["items","learned"])for(const k in j[g]||{}){const v=j[g][k];m[g+"/"+k]=g==="items"?{n:v.n,a:v.a,done:!!v.done,k:!!v.k}:{n:v.n,a:v.a}}for(const k in j.hist||{}){const h=j.hist[k];m["hist/"+k]={d:h.d,l:(h.l||[]).map(x=>({n:x.n,a:x.a}))}}return m}
+async function sync(){
+if(!url)return;if(busy){again=true;return}busy=true;
+try{const before=flat(),d=diff(base,before);
+if(Object.keys(d).length){const r=await fetch(url,{method:"PATCH",body:JSON.stringify(d)});if(!r.ok)throw 0}
+const remote=await pull(),late=diff(before,flat());
+base=remote;put("syncBase",base);unflat(apply({...remote},late));put("courses",S);draw();label();
+if(Object.keys(late).length)again=true}
+catch(e){label("⚠️ Hors connexion")}
+busy=false;if(again){again=false;sync()}}
+function listen(){if(es)es.close();if(!url)return;es=new EventSource(url);es.addEventListener("put",sync);es.addEventListener("patch",sync)}
+const old=save;save=async()=>{await old();sync()};
+btn.onclick=async()=>{
+if(url){sync();listen();if(confirm("Arrêter le partage sur ce téléphone ?")){url=null;put("syncUrl",null);es&&es.close();label()}return}
+const a=(prompt("Adresse de la base Firebase (https://…)")||"").trim().replace(/\/+$/,"");if(!a)return;
+const c=(prompt("Code secret commun (20 lettres ou chiffres minimum)")||"").trim();
+if(!/^https:\/\//.test(a)||!/^[A-Za-z0-9-]{20,}$/.test(c))return alert("Adresse ou code incorrect (lettres, chiffres et tirets).");
+url=a+"/listes/"+c+".json";
+try{const m=await pull();if(Object.keys(m).some(k=>k.startsWith("items/"))){unflat(m);base=m}else base={}}
+catch(e){url=null;return alert("Connexion impossible : vérifiez l’adresse et les règles.")}
+put("syncUrl",url);put("syncBase",base);draw();label();sync();listen()};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){sync();listen()}});
+addEventListener("online",sync);
+sync();listen();
+})();
+</script>
+</body></html>
