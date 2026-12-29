@@ -102,13 +102,13 @@ while(dirty){dirty=false;try{await ref.set(JSON.parse(JSON.stringify(S)))}catch(
 busy=false}
 function el(t,txt,fn){const e=document.createElement(t);if(txt)e.textContent=txt;if(fn)e.onclick=fn;return e}
 function change(){save();draw()}
+function goRayon(r){const h=[...document.querySelectorAll("#list h2")].find(x=>x.textContent===r);
+if(h)scrollTo({top:scrollY+h.getBoundingClientRect().top-$("top").offsetHeight-8,behavior:"smooth"})}
 function draw(){
 const L=$("list");L.textContent="";
 const N=$("nav"),sx=N.scrollLeft;N.textContent="";
 if(!edit&&!past)for(const r of S.order){const g=S.items.filter(i=>i.a===r||(r==="Divers"&&!S.order.includes(i.a)));if(!g.length)continue;
-const left=g.filter(i=>!i.done).length;const b=el("button",left?r+" · "+left:"✓ "+r,()=>{
-const h=[...document.querySelectorAll("#list h2")].find(x=>x.textContent===r);
-if(h)scrollTo({top:scrollY+h.getBoundingClientRect().top-$("top").offsetHeight-8,behavior:"smooth"})});
+const left=g.filter(i=>!i.done).length;const b=el("button",left?r+" · "+left:"✓ "+r,()=>goRayon(r));
 if(!left)b.className="fini";N.append(b)}
 N.scrollLeft=sx;
 $("next").hidden=edit||past||!S.items.some(i=>!i.done);
@@ -128,7 +128,10 @@ for(const i of S.items)if(!S.order.includes(i.a))i.a="Divers";
 for(const r of S.order){const g=S.items.filter(i=>i.a===r).sort((a,b)=>a.done-b.done);if(!g.length)continue;
 L.append(el("h2",r));
 for(const it of g){const d=el("div");d.className="row"+(it.done?" done":"");
-const c=el("input");c.type="checkbox";c.checked=it.done;c.onchange=()=>{it.done=c.checked;change()};
+const c=el("input");c.type="checkbox";c.checked=it.done;c.onchange=()=>{it.done=c.checked;change();
+if(!it.done||S.items.some(y=>y.a===it.a&&!y.done))return;
+const at=S.order.indexOf(it.a),n=[...S.order.slice(at+1),...S.order.slice(0,at)].find(o=>S.items.some(y=>y.a===o&&!y.done));
+if(n)setTimeout(()=>goRayon(n),350)};
 const s=el("select");s.setAttribute("aria-label","Changer de rayon");
 for(const o of S.order)s.add(new Option(o,o,false,o===it.a));
 s.onchange=()=>{it.a=s.value;S.learned[norm(it.n)]=s.value;change()};
